@@ -11,7 +11,6 @@ def get_connection():
     return connection
 
 def init_db():
-    """Инициализация базы данных (создание таблиц)"""
     if not os.path.exists(SQL_SCRIPT_PATH):
         print(f"Ошибка: Файл {SQL_SCRIPT_PATH} не найден!")
         return
@@ -23,9 +22,7 @@ def init_db():
     print("База данных успешно инициализирована.")
 
 
-
 def create_user(username, email, password):
-    """Создает нового пользователя и возвращает его ID"""
     with get_connection() as connection:
         cursor = connection.cursor()
         cursor.execute("""
@@ -39,7 +36,6 @@ def create_user(username, email, password):
 
 
 def create_category(name, user_id):
-    """Создает категорию для конкретного пользователя"""
     with get_connection() as connection:
         cursor = connection.cursor()
         cursor.execute("""
@@ -52,7 +48,6 @@ def create_category(name, user_id):
 
 
 def create_task(title, description, user_id, category_id=None, status='new', priority='medium'):
-    """Добавляет новую задачу"""
     with get_connection() as connection:
         cursor = connection.cursor()
         cursor.execute("""
@@ -61,16 +56,23 @@ def create_task(title, description, user_id, category_id=None, status='new', pri
         """, (title, description, status, priority, user_id, category_id))
         connection.commit()
         return cursor.lastrowid
+    
+def get_task_by_id(task_id):
+    with get_connection() as connection:
+        cursor = connection.cursor()
+        cursor.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
+        row = cursor.fetchone()
+        if row:
+            return dict(row)
+        return None
 
 def get_user_tasks(user_id):
-    """Возвращает список всех задач конкретного пользователя"""
     with get_connection() as connection:
         cursor = connection.cursor()
         cursor.execute("SELECT * FROM tasks WHERE user_id = ?", (user_id,))
         return [dict(row) for row in cursor.fetchall()]
 
 def update_task_status(task_id, new_status):
-    """Обновляет статус задачи"""
     with get_connection() as connection:
         cursor = connection.cursor()
         cursor.execute("""
@@ -81,7 +83,6 @@ def update_task_status(task_id, new_status):
         connection.commit()
 
 def delete_task(task_id):
-    """Удаляет задачу по её ID"""
     with get_connection() as connection:
         cursor = connection.cursor()
         cursor.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
@@ -90,50 +91,4 @@ def delete_task(task_id):
 
 
 if __name__ == "__main__":
-    print("--- 1. Инициализация БД ---")
     init_db()
-
-    print("\n--- 2. Добавление записей ---")
-    user_id = create_user("Ivan", "ivan@example.com", "qwerty12345")
-    print(f"Создан пользователь с ID: {user_id}")
-
-    cat_id = create_category("Учеба", user_id)
-    print(f"Создана категория 'Учеба' с ID: {cat_id}")
-
-    task1_id = create_task(
-        title="Написать курсовую",
-        description="Сделать введение и первую главу",
-        user_id=user_id,
-        category_id=cat_id,
-        priority="high"
-    )
-    task2_id = create_task(
-        title="Сходить в магазин",
-        description="Купить молоко и хлеб",
-        user_id=user_id,
-        category_id=None 
-    )
-    print(f"Созданы задачи с ID: {task1_id} и {task2_id}")
-
-    print("\n--- 3. Получение списка задач ---")
-    tasks = get_user_tasks(user_id)
-    for t in tasks:
-        print(f"[ID: {t['id']}] {t['title']} | Статус: {t['status']} | Приоритет: {t['priority']}")
-
-    print("\n--- 4. Обновление задачи ---")
-    print(f"Переводим задачу '{tasks[0]['title']}' в статус 'in_progress'")
-    update_task_status(task1_id, "in_progress")
-    
-    tasks_after_update = get_user_tasks(user_id)
-    print(f"Новый статус: {tasks_after_update[0]['status']}")
-
-    print("\n--- 5. Удаление задачи ---")
-    print(f"Удаляем задачу '{tasks_after_update[1]['title']}' (ID: {task2_id})")
-    delete_task(task2_id)
-
-    print("\n--- Итоговый список задач ---")
-    final_tasks = get_user_tasks(user_id)
-    for t in final_tasks:
-         print(f"[ID: {t['id']}] {t['title']} | Статус: {t['status']}")
-
-    print("\nТретий этап успешно завершен! :)")
