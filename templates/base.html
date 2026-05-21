@@ -12,7 +12,14 @@
     <div class="container">
         <a class="navbar-brand" href="/">Менеджер задач</a>
         <div>
-            <a href="/" class="btn btn-outline-light btn-sm">На главную</a>
+            <!-- Если в куках есть user_id, значит пользователь вошел -->
+            {% if request.cookies.get('user_id') %}
+                <a href="/profile" class="btn btn-outline-light btn-sm me-2">👤 Профиль</a>
+                <a href="/logout" class="btn btn-danger btn-sm">Выйти</a>
+            {% else %}
+                <a href="/login" class="btn btn-outline-light btn-sm me-2">Войти</a>
+                <a href="/register" class="btn btn-primary btn-sm">Регистрация</a>
+            {% endif %}
         </div>
     </div>
 </nav>

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Мой профиль{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 mt-4">
+        <div class="card shadow border-0">
+            <div class="card-header bg-primary text-white text-center py-3">
+                <h3 class="mb-0">👤 Профиль пользователя</h3>
+            </div>
+            <div class="card-body p-4">
+                <ul class="list-group list-group-flush fs-5">
+                    <li class="list-group-item"><strong>Имя:</strong> {{ user.username }}</li>
+                    <li class="list-group-item"><strong>Email:</strong> {{ user.email }}</li>
+                    <li class="list-group-item text-muted fs-6"><strong>Дата регистрации:</strong> {{ user.created_at }}</li>
+                </ul>
+                <div class="d-grid mt-4">
+                    <a href="/" class="btn btn-outline-secondary">Вернуться к задачам</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

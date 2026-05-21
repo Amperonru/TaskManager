@@ -31,6 +31,21 @@ def create_user(username, email, password):
         """, (username, email, password))
         connection.commit()
         return cursor.lastrowid
+def get_user_by_email(email):
+    """Ищет пользователя по email (нужно для входа)"""
+    with get_connection() as connection:
+        cursor = connection.cursor()
+        cursor.execute("SELECT * FROM users WHERE email = ?", (email,))
+        row = cursor.fetchone()
+        return dict(row) if row else None
+
+def get_user_by_id(user_id):
+    """Ищет пользователя по ID (нужно для профиля)"""
+    with get_connection() as connection:
+        cursor = connection.cursor()
+        cursor.execute("SELECT * FROM users WHERE id = ?", (user_id,))
+        row = cursor.fetchone()
+        return dict(row) if row else None
 
 
 

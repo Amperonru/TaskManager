@@ -1,7 +1,6 @@
-from asyncio import tasks
-from urllib import request
 
-from fastapi import FastAPI, HTTPException, Request, Form
+
+from fastapi import FastAPI, HTTPException, Request, Form, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
@@ -25,6 +24,62 @@ class TaskCreate(BaseModel):
 class TaskUpdate(BaseModel):
     status: Literal['new', 'in_progress', 'done'] = Field(..., description="Новый статус задачи")
 
+
+
+def get_current_user_id(request: Request):
+    """Помощник: достает ID пользователя из куки. Если нет - возвращает None"""
+    user_id = request.cookies.get("user_id")
+    return int(user_id) if user_id else None
+
+@app.get("/register", response_class=HTMLResponse)
+def register_page(request: Request):
+    return templates.TemplateResponse(request,"register.html", {"request": request})
+
+@app.post("/register")
+def register_post(request: Request, username: str = Form(...), email: str = Form(...), password: str = Form(...)):
+    # Проверяем, не занят ли email
+    if db.get_user_by_email(email):
+        return templates.TemplateResponse(request, "register.html", {"request": request, "error": "Этот email уже занят"})
+    
+    # Создаем пользователя
+    user_id = db.create_user(username, email, password)
+    
+    # Автоматически логиним (ставим куки) и перекидываем на главную
+    response = RedirectResponse(url="/", status_code=303)
+    response.set_cookie(key="user_id", value=str(user_id))
+    return response
+
+@app.get("/login", response_class=HTMLResponse)
+def login_page(request: Request):
+    return templates.TemplateResponse(request, "login.html", {"request": request})
+
+@app.post("/login")
+def login_post(request: Request, email: str = Form(...), password: str = Form(...)):
+    user = db.get_user_by_email(email)
+    
+    # Проверяем пароль (в реальном проекте тут нужно хэширование, но для 1 курса пойдет и так)
+    if not user or user['password'] != password:
+        return templates.TemplateResponse(request, "login.html", {"request": request, "error": "Неверный email или пароль"})
+    
+    response = RedirectResponse(url="/", status_code=303)
+    response.set_cookie(key="user_id", value=str(user['id']))
+    return response
+
+@app.get("/logout")
+def logout():
+    """Выход: удаляем куки и кидаем на страницу входа"""
+    response = RedirectResponse(url="/login", status_code=303)
+    response.delete_cookie("user_id")
+    return response
+
+@app.get("/profile", response_class=HTMLResponse)
+def profile_page(request: Request):
+    user_id = get_current_user_id(request)
+    if not user_id:
+        return RedirectResponse(url="/login", status_code=303)
+        
+    user = db.get_user_by_id(user_id)
+    return templates.TemplateResponse(request, "profile.html", {"request": request, "user": user})
 
 
 
@@ -75,7 +130,10 @@ def delete_task(task_id: int):
 @app.get("/", response_class=HTMLResponse)
 def index(request: Request, category_id: Optional[int] = None):
     """Главная страница: список задач, фильтрация и статистика (Этап 7)"""
-    user_id = 1 
+    user_id = get_current_user_id(request)
+    if not user_id:
+        # Если не авторизован - выкидываем на страницу входа
+        return RedirectResponse(url="/login", status_code=303)
     
     # 1. Получаем задачи (с фильтром, если он есть)
     tasks = db.get_user_tasks(user_id, category_id)
@@ -98,80 +156,55 @@ def index(request: Request, category_id: Optional[int] = None):
 @app.get("/ui/task/new", response_class=HTMLResponse)
 def new_task_page(request: Request):
     """Страница с формой создания новой задачи"""
-    user_id = 1
+    user_id = get_current_user_id(request)
+    if not user_id: return RedirectResponse(url="/login", status_code=303)
+        
     categories = db.get_user_categories(user_id)
     return templates.TemplateResponse(request, "task_form.html", {"request": request, "categories": categories})
 
 @app.get("/ui/task/{task_id}", response_class=HTMLResponse)
 def task_detail_page(request: Request, task_id: int):
-    """Страница просмотра и полного редактирования одной задачи"""
+    user_id = get_current_user_id(request)
+    if not user_id: return RedirectResponse(url="/login", status_code=303)
+        
     task = db.get_task_by_id(task_id)
-    if not task:
+    if not task or task['user_id'] != user_id: # Защита от просмотра чужих задач
         raise HTTPException(status_code=404, detail="Задача не найдена")
     
-    # Получаем категории, чтобы вывести их в выпадающем списке при редактировании
-    user_id = 1
     categories = db.get_user_categories(user_id)
-    
     return templates.TemplateResponse(request, "task_detail.html", {"request": request, "task": task, "categories": categories})
 
 @app.post("/ui/task/{task_id}/update")
 def update_task_full_from_form(
-    task_id: int, 
-    title: str = Form(...),
-    description: Optional[str] = Form(None),
-    status: str = Form(...),
-    priority: str = Form(...),
-    category_id: Optional[int] = Form(None)
+     request: Request, task_id: int, title: str = Form(...), description: Optional[str] = Form(None),
+    status: str = Form(...), priority: str = Form(...), category_id: Optional[int] = Form(None)
 ):
-    """Обработка формы полного редактирования задачи"""
-    db.update_task_full(task_id, title, description, status, priority, category_id)
-    # Перенаправляем на главную, чтобы пользователь понял, что всё сохранилось
+    if get_current_user_id(request): db.update_task_full(task_id, title, description, status, priority, category_id)
     return RedirectResponse(url="/", status_code=303)
 
 @app.post("/ui/task/{task_id}/delete")
-def delete_task_from_form(task_id: int):
-    """Обработка кнопки удаления задачи"""
-    db.delete_task(task_id)
-    # Перенаправляем на главную, так как задачи больше нет
+def delete_task_from_form(request: Request, task_id: int):
+    if get_current_user_id(request): db.delete_task(task_id)
     return RedirectResponse(url="/", status_code=303)
 
 
 @app.post("/ui/task/new")
 def create_task_from_form(
-    title: str = Form(...),
-    description: Optional[str] = Form(None),
-    priority: str = Form(...),
-    category_id: Optional[int] = Form(None)  # <-- Добавили прием категории
-
+    request: Request, title: str = Form(...), description: Optional[str] = Form(None),
+    priority: str = Form(...), category_id: Optional[int] = Form(None)
 ):
-    """Обработка данных из HTML-формы и создание задачи"""
-    user_id = 1  # Хардкодим нашего пользователя на время разработки
-    
-    # Создаем задачу в базе данных
-    db.create_task(
-        title=title,
-        description=description,
-        user_id=user_id,
-        category_id=category_id,  # Используем выбранную категорию
-        priority=priority
-    )
-    
-    # После успешного создания перенаправляем пользователя на главную (Дашборд)
-    # status_code 303 нужен для того, чтобы после POST запроса браузер сделал GET запрос на главную
+    user_id = get_current_user_id(request)
+    if user_id: db.create_task(title, description, user_id, category_id, priority=priority)
     return RedirectResponse(url="/", status_code=303)
 
 @app.post("/ui/category/new")
-def create_category_from_form(name: str = Form(...)):
-    user_id = 1
-    db.create_category(name, user_id)
-    # Возвращаемся на главную
+def create_category_from_form(request: Request, name: str = Form(...)):
+    user_id = get_current_user_id(request)
+    if user_id: db.create_category(name, user_id)
     return RedirectResponse(url="/", status_code=303)
 
 @app.post("/ui/category/{category_id}/delete")
-def delete_category_from_form(category_id: int):
+def delete_category_from_form(request: Request, category_id: int):
     """Обработка кнопки удаления категории"""
-    db.delete_category(category_id)
-    # Перенаправляем на "Все задачи", так как старой категории больше нет
+    if get_current_user_id(request): db.delete_category(category_id)
     return RedirectResponse(url="/", status_code=303)
-
