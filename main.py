@@ -73,34 +73,61 @@ def delete_task(task_id: int):
 
 
 @app.get("/", response_class=HTMLResponse)
-def index(request: Request):
+def index(request: Request, category_id: Optional[int] = None):
+    """Главная страница: список задач, фильтрация и статистика (Этап 7)"""
     user_id = 1 
-    tasks = db.get_user_tasks(user_id)
     
-    return templates.TemplateResponse(request, "dashboard.html", {"tasks": tasks})
-
+    # 1. Получаем задачи (с фильтром, если он есть)
+    tasks = db.get_user_tasks(user_id, category_id)
+    
+    # 2. Получаем категории пользователя для бокового меню
+    categories = db.get_user_categories(user_id)
+    
+    # 3. Считаем простую статистику
+    total_tasks = len(tasks)
+    done_tasks = sum(1 for task in tasks if task['status'] == 'done')
+    
+    return templates.TemplateResponse(request, "dashboard.html", {
+        "request": request, 
+        "tasks": tasks,
+        "categories": categories,
+        "current_category_id": category_id,
+        "total_tasks": total_tasks,
+        "done_tasks": done_tasks
+    })
 @app.get("/ui/task/new", response_class=HTMLResponse)
 def new_task_page(request: Request):
     """Страница с формой создания новой задачи"""
-    return templates.TemplateResponse(request, "task_form.html", {"request": request})
+    user_id = 1
+    categories = db.get_user_categories(user_id)
+    return templates.TemplateResponse(request, "task_form.html", {"request": request, "categories": categories})
 
 @app.get("/ui/task/{task_id}", response_class=HTMLResponse)
 def task_detail_page(request: Request, task_id: int):
-    """Страница просмотра одной задачи"""
+    """Страница просмотра и полного редактирования одной задачи"""
     task = db.get_task_by_id(task_id)
     if not task:
-        # Если пытаемся открыть удаленную или несуществующую задачу
         raise HTTPException(status_code=404, detail="Задача не найдена")
     
-    return templates.TemplateResponse(request, "task_detail.html", {"request": request, "task": task})
+    # Получаем категории, чтобы вывести их в выпадающем списке при редактировании
+    user_id = 1
+    categories = db.get_user_categories(user_id)
+    
+    return templates.TemplateResponse(request, "task_detail.html", {"request": request, "task": task, "categories": categories})
 
 @app.post("/ui/task/{task_id}/update")
-def update_task_status_from_form(task_id: int, status: str = Form(...)):
-    """Обработка формы изменения статуса"""
-    # Обновляем статус в базе
-    db.update_task_status(task_id, status)
-    # Перенаправляем обратно на страницу этой же задачи
-    return RedirectResponse(url=f"/ui/task/{task_id}", status_code=303)
+def update_task_full_from_form(
+    task_id: int, 
+    title: str = Form(...),
+    description: Optional[str] = Form(None),
+    status: str = Form(...),
+    priority: str = Form(...),
+    category_id: Optional[int] = Form(None)
+):
+    """Обработка формы полного редактирования задачи"""
+    db.update_task_full(task_id, title, description, status, priority, category_id)
+    # Перенаправляем на главную, чтобы пользователь понял, что всё сохранилось
+    return RedirectResponse(url="/", status_code=303)
 
 @app.post("/ui/task/{task_id}/delete")
 def delete_task_from_form(task_id: int):
@@ -114,7 +141,9 @@ def delete_task_from_form(task_id: int):
 def create_task_from_form(
     title: str = Form(...),
     description: Optional[str] = Form(None),
-    priority: str = Form(...)
+    priority: str = Form(...),
+    category_id: Optional[int] = Form(None)  # <-- Добавили прием категории
+
 ):
     """Обработка данных из HTML-формы и создание задачи"""
     user_id = 1  # Хардкодим нашего пользователя на время разработки
@@ -124,10 +153,25 @@ def create_task_from_form(
         title=title,
         description=description,
         user_id=user_id,
-        category_id=None,  # Пока без категорий
+        category_id=category_id,  # Используем выбранную категорию
         priority=priority
     )
     
     # После успешного создания перенаправляем пользователя на главную (Дашборд)
     # status_code 303 нужен для того, чтобы после POST запроса браузер сделал GET запрос на главную
     return RedirectResponse(url="/", status_code=303)
+
+@app.post("/ui/category/new")
+def create_category_from_form(name: str = Form(...)):
+    user_id = 1
+    db.create_category(name, user_id)
+    # Возвращаемся на главную
+    return RedirectResponse(url="/", status_code=303)
+
+@app.post("/ui/category/{category_id}/delete")
+def delete_category_from_form(category_id: int):
+    """Обработка кнопки удаления категории"""
+    db.delete_category(category_id)
+    # Перенаправляем на "Все задачи", так как старой категории больше нет
+    return RedirectResponse(url="/", status_code=303)
+

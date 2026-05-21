@@ -24,7 +24,16 @@
                         <label for="description" class="form-label">Описание</label>
                         <textarea class="form-control" id="description" name="description" rows="4" maxlength="300"></textarea>
                     </div>
-
+                    <div class="mb-3">
+                        <label for="category_id" class="form-label">Категория</label>
+                        <select class="form-select" id="category_id" name="category_id">
+                            <option value="">-- Без категории --</option>
+                            {% for cat in categories %}
+                                <option value="{{ cat.id }}">{{ cat.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+ 
                     <div class="mb-4">
                         <label for="priority" class="form-label">Приоритет</label>
                         <select class="form-select" id="priority" name="priority">

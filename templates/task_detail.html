@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{{ task.title }}{% endblock %}
+{% block title %}Редактирование: {{ task.title }}{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
@@ -9,48 +9,66 @@
         <div class="d-flex justify-content-between align-items-center mb-3">
             <a href="/" class="btn btn-outline-secondary">&larr; Назад к списку</a>
             
-            <!-- Форма удаления -->
+            <!-- Форма удаления вынесена в правый верхний угол -->
             <form action="/ui/task/{{ task.id }}/delete" method="POST" onsubmit="return confirm('Точно удалить эту задачу?');">
-                <button type="submit" class="btn btn-danger">Удалить задачу</button>
+                <button type="submit" class="btn btn-danger btn-sm">Удалить задачу 🗑️</button>
             </form>
         </div>
 
         <div class="card shadow-sm">
             <div class="card-header bg-white">
-                <h3 class="mb-0">{{ task.title }}</h3>
+                <h4 class="mb-0">Редактирование задачи</h4>
             </div>
             <div class="card-body">
-                <div class="mb-4">
-                    <h6 class="text-muted">Описание:</h6>
-                    <p class="fs-5">{{ task.description or "Описание отсутствует." }}</p>
-                </div>
                 
-                <hr>
-                
-                <div class="row mb-4">
-                    <div class="col-md-6">
-                        <p><strong>Приоритет:</strong> 
-                            {% if task.priority == 'high' %} Высокий 
-                            {% elif task.priority == 'medium' %} Средний 
-                            {% else %} Низкий 
-                            {% endif %}
-                        </p>
-                        <p><strong>Создана:</strong> {{ task.created_at }}</p>
+                <!-- Единая форма для обновления всех полей -->
+                <form action="/ui/task/{{ task.id }}/update" method="POST">
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Название задачи</label>
+                        <input type="text" class="form-control" name="title" value="{{ task.title }}" required maxlength="100">
                     </div>
-                </div>
 
-                <!-- Форма изменения статуса -->
-                <div class="bg-light p-3 rounded">
-                    <form action="/ui/task/{{ task.id }}/update" method="POST" class="d-flex align-items-center">
-                        <label for="status" class="form-label me-3 mb-0 fw-bold">Текущий статус:</label>
-                        <select class="form-select w-auto me-3" id="status" name="status">
-                            <option value="new" {% if task.status == 'new' %}selected{% endif %}>Новая</option>
-                            <option value="in_progress" {% if task.status == 'in_progress' %}selected{% endif %}>В работе</option>
-                            <option value="done" {% if task.status == 'done' %}selected{% endif %}>Завершена</option>
-                        </select>
-                        <button type="submit" class="btn btn-primary">Обновить статус</button>
-                    </form>
-                </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Описание</label>
+                        <textarea class="form-control" name="description" rows="4" maxlength="300">{{ task.description or "" }}</textarea>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">Статус</label>
+                            <select class="form-select" name="status">
+                                <option value="new" {% if task.status == 'new' %}selected{% endif %}>Новая</option>
+                                <option value="in_progress" {% if task.status == 'in_progress' %}selected{% endif %}>В работе</option>
+                                <option value="done" {% if task.status == 'done' %}selected{% endif %}>Завершена</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">Категория</label>
+                            <select class="form-select" name="category_id">
+                                <option value="">-- Без категории --</option>
+                                {% for cat in categories %}
+                                    <option value="{{ cat.id }}" {% if task.category_id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">Приоритет</label>
+                            <select class="form-select" name="priority">
+                                <option value="low" {% if task.priority == 'low' %}selected{% endif %}>Низкий</option>
+                                <option value="medium" {% if task.priority == 'medium' %}selected{% endif %}>Средний</option>
+                                <option value="high" {% if task.priority == 'high' %}selected{% endif %}>Высокий</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary btn-lg">Сохранить изменения</button>
+                    </div>
+                    
+                </form>
 
             </div>
         </div>

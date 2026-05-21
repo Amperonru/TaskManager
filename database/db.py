@@ -66,28 +66,46 @@ def get_task_by_id(task_id):
             return dict(row)
         return None
 
-def get_user_tasks(user_id):
+def get_user_tasks(user_id, category_id=None):
+    """Возвращает список задач пользователя (с опциональным фильтром по категории)"""
     with get_connection() as connection:
         cursor = connection.cursor()
-        cursor.execute("SELECT * FROM tasks WHERE user_id = ?", (user_id,))
+        # Если передали категорию, фильтруем по ней
+        if category_id:
+            cursor.execute("SELECT * FROM tasks WHERE user_id = ? AND category_id = ?", (user_id, category_id))
+        else:
+            cursor.execute("SELECT * FROM tasks WHERE user_id = ?", (user_id,))
+            
         return [dict(row) for row in cursor.fetchall()]
 
-def update_task_status(task_id, new_status):
+def update_task_full(task_id, title, description, status, priority, category_id):
+    """Обновляет все поля задачи сразу"""
     with get_connection() as connection:
         cursor = connection.cursor()
         cursor.execute("""
             UPDATE tasks 
-            SET status = ?, updated_at = CURRENT_TIMESTAMP
+            SET title = ?, description = ?, status = ?, priority = ?, category_id = ?, updated_at = CURRENT_TIMESTAMP
             WHERE id = ?
-        """, (new_status, task_id))
+        """, (title, description, status, priority, category_id, task_id))
         connection.commit()
-
 def delete_task(task_id):
     with get_connection() as connection:
         cursor = connection.cursor()
         cursor.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
         connection.commit()
 
+def get_user_categories(user_id):
+    with get_connection() as connection:
+        cursor = connection.cursor()
+        cursor.execute("SELECT * FROM categories WHERE user_id = ?", (user_id,))
+        return [dict(row) for row in cursor.fetchall()]
+    
+def delete_category(category_id):
+    """Удаляет категорию (задачи автоматически станут 'Без категории' благодаря ON DELETE SET NULL)"""
+    with get_connection() as connection:
+        cursor = connection.cursor()
+        cursor.execute("DELETE FROM categories WHERE id = ?", (category_id,))
+        connection.commit()
 
 
 if __name__ == "__main__":
