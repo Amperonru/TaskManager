@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Новая задача{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">Создание новой задачи</h4>
+            </div>
+            <div class="card-body">
+                
+                <!-- Атрибут action указывает, куда отправлять данные, method - как отправлять -->
+                <form action="/ui/task/new" method="POST">
+                    
+                    <div class="mb-3">
+                        <label for="title" class="form-label">Название задачи <span class="text-danger">*</span></label>
+                        <!-- name="title" ОЧЕНЬ ВАЖНО - именно по этому имени FastAPI найдет поле -->
+                        <input type="text" class="form-control" id="title" name="title" required maxlength="100">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Описание</label>
+                        <textarea class="form-control" id="description" name="description" rows="4" maxlength="300"></textarea>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="priority" class="form-label">Приоритет</label>
+                        <select class="form-select" id="priority" name="priority">
+                            <option value="low">Низкий</option>
+                            <option value="medium" selected>Средний</option>
+                            <option value="high">Высокий</option>
+                        </select>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-success">Сохранить задачу</button>
+                        <a href="/" class="btn btn-outline-secondary">Отмена</a>
+                    </div>
+                    
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

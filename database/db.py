@@ -92,3 +92,5 @@ def delete_task(task_id):
 
 if __name__ == "__main__":
     init_db()
+    user_id = create_user("Ivan", "ivan@example.com", "qwerty12345")
+    print(f"Создан пользователь с ID: {user_id}")
