@@ -4,34 +4,27 @@
 
 {% block content %}
 <div class="row">
-    <!-- ЛЕВАЯ КОЛОНКА: МЕНЮ И КАТЕГОРИИ (ФИЛЬТРАЦИЯ) -->
     <div class="col-md-3 mb-4">
         <div class="list-group shadow-sm mb-3">
-            <a href="/" class="list-group-item list-group-item-action {% if current_category_id is none %}active{% endif %}">
-                📁 Все задачи
+            <a href="/" class="list-group-item list-group-item-action fw-medium {% if current_category_id is none %}active{% endif %}">
+                Все задачи
             </a>
             
-           {% for cat in categories %}
+            {% for cat in categories %}
                 <div class="list-group-item d-flex justify-content-between align-items-center p-0 {% if current_category_id == cat.id %}active{% endif %}">
-                    
-                    <!-- Ссылка-фильтр (занимает всё свободное место) -->
                     <a href="/?category_id={{ cat.id }}" class="text-decoration-none text-reset flex-grow-1 p-2 text-truncate">
-                        🏷️ {{ cat.name }}
+                        {{ cat.name }}
                     </a>
-                    
-                    <!-- Кнопка удаления -->
-                    <form action="/ui/category/{{ cat.id }}/delete" method="POST" class="m-0 pe-2" onsubmit="return confirm('Точно удалить категорию «{{ cat.name }}»? Сами задачи не удалятся, они перейдут в список «Без категории».');">
-                        <button type="submit" class="btn btn-sm p-0 border-0 bg-transparent text-danger" title="Удалить категорию">
-                            🗑️
+                    <form action="/ui/category/{{ cat.id }}/delete" method="POST" class="m-0 pe-2" onsubmit="return confirm('Точно удалить категорию «{{ cat.name }}»?');">
+                        <button type="submit" class="btn btn-sm text-danger border-0 bg-transparent p-1" title="Удалить категорию">
+                            Удалить
                         </button>
                     </form>
-                    
                 </div>
             {% endfor %}
         </div>
 
-        <!-- Исправленная форма добавления категории с нормальной кнопкой -->
-        <form action="/ui/category/new" method="POST" class="mb-4 shadow-sm p-3 bg-white rounded border">
+        <form action="/ui/category/new" method="POST" class="mb-4 shadow-sm p-3 bg-body-tertiary rounded border border-secondary-subtle">
             <label class="form-label text-muted small mb-1">Создать категорию:</label>
             <div class="input-group">
                 <input type="text" class="form-control" name="name" placeholder="Название..." required maxlength="50">
@@ -39,40 +32,39 @@
             </div>
         </form>
         
-        <!-- Кнопка создания задачи -->
         <div class="d-grid mt-3">
             <a href="/ui/task/new" class="btn btn-primary shadow-sm">+ Новая задача</a>
         </div>
-    </div> <!-- ВОТ ЗДЕСЬ ТЕПЕРЬ ПРАВИЛЬНО ЗАКРЫВАЕТСЯ ЛЕВАЯ КОЛОНКА -->
+    </div>
 
-    <!-- ПРАВАЯ КОЛОНКА: СТАТИСТИКА И СПИСОК ЗАДАЧ -->
     <div class="col-md-9">
         
-        <!-- Блок Статистики -->
-        <div class="alert alert-secondary shadow-sm d-flex justify-content-between align-items-center mb-4">
-            <h5 class="mb-0">📊 Статистика:</h5>
+        <div class="alert bg-body-tertiary border border-secondary-subtle shadow-sm d-flex justify-content-between align-items-center mb-4">
+            <h5 class="mb-0 fw-bold">Статистика:</h5>
             <span class="fs-6">Всего задач: <strong>{{ total_tasks }}</strong> | Выполнено: <span class="text-success fw-bold">{{ done_tasks }}</span></span>
         </div>
 
-        <!-- Сетка задач -->
         <div class="row">
             {% if tasks %}
                 {% for task in tasks %}
                 <div class="col-md-6 col-lg-4 mb-3">
-                    <div class="card shadow-sm h-100 border-0 border-start border-4 {% if task.status == 'done' %}border-success{% elif task.status == 'in_progress' %}border-warning{% else %}border-primary{% endif %}">
+                    
+                    <div class="card bg-body-tertiary shadow-sm h-100 border border-secondary-subtle" 
+                         style="border-left: 4px solid var(--bs-{% if task.status == 'done' %}success{% elif task.status == 'in_progress' %}warning{% else %}primary{% endif %}) !important;">
+                        
                         <div class="card-body">
-                            <h5 class="card-title">{{ task.title }}</h5>
+                            <h5 class="card-title fw-bold">{{ task.title }}</h5>
                             
-                            <h6 class="card-subtitle mb-2 text-muted">
+                            <h6 class="card-subtitle mb-3 mt-2">
                                 {% if task.status == 'new' %} <span class="badge bg-primary">Новая</span>
                                 {% elif task.status == 'in_progress' %} <span class="badge bg-warning text-dark">В работе</span>
                                 {% else %} <span class="badge bg-success">Завершена</span>
                                 {% endif %}
                                 
-                                {% if task.priority == 'high' %}<span title="Высокий приоритет">🔴</span>{% endif %}
+                                {% if task.priority == 'high' %}<span class="badge bg-danger ms-1">Высокий приоритет</span>{% endif %}
                             </h6>
                             
-                            <p class="card-text text-truncate">{{ task.description or "Нет описания" }}</p>
+                            <p class="card-text text-truncate text-muted">{{ task.description or "Нет описания" }}</p>
                             
                             <a href="/ui/task/{{ task.id }}" class="btn btn-sm btn-outline-secondary">Открыть</a>
                         </div>

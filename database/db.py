@@ -25,14 +25,10 @@ def init_db():
 def create_user(username, email, password):
     with get_connection() as connection:
         cursor = connection.cursor()
-        cursor.execute("""
-            INSERT INTO users (username, email, password)
-            VALUES (?, ?, ?)
-        """, (username, email, password))
+        cursor.execute(""" INSERT INTO users (username, email, password) VALUES (?, ?, ?)""", (username, email, password))
         connection.commit()
         return cursor.lastrowid
 def get_user_by_email(email):
-    """Ищет пользователя по email (нужно для входа)"""
     with get_connection() as connection:
         cursor = connection.cursor()
         cursor.execute("SELECT * FROM users WHERE email = ?", (email,))
@@ -40,7 +36,6 @@ def get_user_by_email(email):
         return dict(row) if row else None
 
 def get_user_by_id(user_id):
-    """Ищет пользователя по ID (нужно для профиля)"""
     with get_connection() as connection:
         cursor = connection.cursor()
         cursor.execute("SELECT * FROM users WHERE id = ?", (user_id,))
@@ -53,10 +48,7 @@ def get_user_by_id(user_id):
 def create_category(name, user_id):
     with get_connection() as connection:
         cursor = connection.cursor()
-        cursor.execute("""
-            INSERT INTO categories (name, user_id)
-            VALUES (?, ?)
-        """, (name, user_id))
+        cursor.execute("""INSERT INTO categories (name, user_id) VALUES (?, ?)""", (name, user_id))
         connection.commit()
         return cursor.lastrowid
 
@@ -65,9 +57,7 @@ def create_category(name, user_id):
 def create_task(title, description, user_id, category_id=None, status='new', priority='medium'):
     with get_connection() as connection:
         cursor = connection.cursor()
-        cursor.execute("""
-            INSERT INTO tasks (title, description, status, priority, user_id, category_id)
-            VALUES (?, ?, ?, ?, ?, ?)
+        cursor.execute("""INSERT INTO tasks (title, description, status, priority, user_id, category_id) VALUES (?, ?, ?, ?, ?, ?)
         """, (title, description, status, priority, user_id, category_id))
         connection.commit()
         return cursor.lastrowid
@@ -82,10 +72,8 @@ def get_task_by_id(task_id):
         return None
 
 def get_user_tasks(user_id, category_id=None):
-    """Возвращает список задач пользователя (с опциональным фильтром по категории)"""
     with get_connection() as connection:
         cursor = connection.cursor()
-        # Если передали категорию, фильтруем по ней
         if category_id:
             cursor.execute("SELECT * FROM tasks WHERE user_id = ? AND category_id = ?", (user_id, category_id))
         else:
@@ -94,7 +82,6 @@ def get_user_tasks(user_id, category_id=None):
         return [dict(row) for row in cursor.fetchall()]
 
 def update_task_full(task_id, title, description, status, priority, category_id):
-    """Обновляет все поля задачи сразу"""
     with get_connection() as connection:
         cursor = connection.cursor()
         cursor.execute("""
@@ -116,7 +103,6 @@ def get_user_categories(user_id):
         return [dict(row) for row in cursor.fetchall()]
     
 def delete_category(category_id):
-    """Удаляет категорию (задачи автоматически станут 'Без категории' благодаря ON DELETE SET NULL)"""
     with get_connection() as connection:
         cursor = connection.cursor()
         cursor.execute("DELETE FROM categories WHERE id = ?", (category_id,))

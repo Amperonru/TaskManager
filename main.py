@@ -27,7 +27,6 @@ class TaskUpdate(BaseModel):
 
 
 def get_current_user_id(request: Request):
-    """Помощник: достает ID пользователя из куки. Если нет - возвращает None"""
     user_id = request.cookies.get("user_id")
     return int(user_id) if user_id else None
 
@@ -37,14 +36,11 @@ def register_page(request: Request):
 
 @app.post("/register")
 def register_post(request: Request, username: str = Form(...), email: str = Form(...), password: str = Form(...)):
-    # Проверяем, не занят ли email
     if db.get_user_by_email(email):
         return templates.TemplateResponse(request, "register.html", {"request": request, "error": "Этот email уже занят"})
     
-    # Создаем пользователя
     user_id = db.create_user(username, email, password)
     
-    # Автоматически логиним (ставим куки) и перекидываем на главную
     response = RedirectResponse(url="/", status_code=303)
     response.set_cookie(key="user_id", value=str(user_id))
     return response
@@ -57,7 +53,6 @@ def login_page(request: Request):
 def login_post(request: Request, email: str = Form(...), password: str = Form(...)):
     user = db.get_user_by_email(email)
     
-    # Проверяем пароль (в реальном проекте тут нужно хэширование, но для 1 курса пойдет и так)
     if not user or user['password'] != password:
         return templates.TemplateResponse(request, "login.html", {"request": request, "error": "Неверный email или пароль"})
     
@@ -67,7 +62,6 @@ def login_post(request: Request, email: str = Form(...), password: str = Form(..
 
 @app.get("/logout")
 def logout():
-    """Выход: удаляем куки и кидаем на страницу входа"""
     response = RedirectResponse(url="/login", status_code=303)
     response.delete_cookie("user_id")
     return response
@@ -108,14 +102,7 @@ def create_task(task: TaskCreate):
     )
     return {"message": "Задача создана", "task_id": task_id}
 
-@app.put("/tasks/{task_id}")
-def update_task(task_id: int, task_data: TaskUpdate):
-    task = db.get_task_by_id(task_id)
-    if not task:
-        raise HTTPException(status_code=404, detail="Задача не найдена")
-    
-    db.update_task_status(task_id, task_data.status)
-    return {"message": f"Статус задачи {task_id} обновлен на {task_data.status}"}
+
 
 @app.delete("/tasks/{task_id}")
 def delete_task(task_id: int):
@@ -129,19 +116,14 @@ def delete_task(task_id: int):
 
 @app.get("/", response_class=HTMLResponse)
 def index(request: Request, category_id: Optional[int] = None):
-    """Главная страница: список задач, фильтрация и статистика (Этап 7)"""
     user_id = get_current_user_id(request)
     if not user_id:
-        # Если не авторизован - выкидываем на страницу входа
         return RedirectResponse(url="/login", status_code=303)
     
-    # 1. Получаем задачи (с фильтром, если он есть)
     tasks = db.get_user_tasks(user_id, category_id)
     
-    # 2. Получаем категории пользователя для бокового меню
     categories = db.get_user_categories(user_id)
     
-    # 3. Считаем простую статистику
     total_tasks = len(tasks)
     done_tasks = sum(1 for task in tasks if task['status'] == 'done')
     
@@ -155,7 +137,6 @@ def index(request: Request, category_id: Optional[int] = None):
     })
 @app.get("/ui/task/new", response_class=HTMLResponse)
 def new_task_page(request: Request):
-    """Страница с формой создания новой задачи"""
     user_id = get_current_user_id(request)
     if not user_id: return RedirectResponse(url="/login", status_code=303)
         
@@ -168,7 +149,7 @@ def task_detail_page(request: Request, task_id: int):
     if not user_id: return RedirectResponse(url="/login", status_code=303)
         
     task = db.get_task_by_id(task_id)
-    if not task or task['user_id'] != user_id: # Защита от просмотра чужих задач
+    if not task or task['user_id'] != user_id: 
         raise HTTPException(status_code=404, detail="Задача не найдена")
     
     categories = db.get_user_categories(user_id)

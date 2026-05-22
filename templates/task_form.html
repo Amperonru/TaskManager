@@ -11,12 +11,10 @@
             </div>
             <div class="card-body">
                 
-                <!-- Атрибут action указывает, куда отправлять данные, method - как отправлять -->
                 <form action="/ui/task/new" method="POST">
                     
                     <div class="mb-3">
                         <label for="title" class="form-label">Название задачи <span class="text-danger">*</span></label>
-                        <!-- name="title" ОЧЕНЬ ВАЖНО - именно по этому имени FastAPI найдет поле -->
                         <input type="text" class="form-control" id="title" name="title" required maxlength="100">
                     </div>
 
